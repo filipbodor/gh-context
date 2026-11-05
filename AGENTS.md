@@ -1,6 +1,6 @@
 # gh-context
 
-Read README.md for the supported routing precedence and CLI boundary.
+Read README.md for setup and docs/reference.md for routing precedence and the CLI boundary.
 
 - Keep runtime dependencies empty and Python 3.11 compatibility.
 - Never store tokens, real account mappings, internal hosts, or local paths in this repo.
