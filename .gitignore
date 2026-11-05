@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+build/
+*.egg-info/
+.ruff_cache/
+.coverage
+.DS_Store
+config.json
+*.local.json
+tmp/
+uv.lock
+.env
+.env.*

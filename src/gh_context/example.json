@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "personal": {"host": "github.com", "account": "your-personal-login"},
+    "work": {"host": "github.com", "account": "your-work-login"},
+    "enterprise": {"host": "github.example.com", "account": "your-enterprise-login"}
+  },
+  "defaults": {"github.com": "personal", "github.example.com": "enterprise"},
+  "owners": {
+    "github.com/example-company": "work",
+    "github.com/your-personal-login": "personal"
+  },
+  "directories": {"~/Developer/work": "work", "~/Developer/personal": "personal"}
+}
