@@ -97,6 +97,71 @@ class ContextTests(unittest.TestCase):
         )
         self.assertEqual(result["account"], "personal-user")
 
+    def test_short_body_values_do_not_choose_the_account(self):
+        for group in ("pr", "issue"):
+            for action in ("create", "new", "edit", "comment"):
+                for body in (
+                    "Fixes https://github.com/example-company/other/issues/1",
+                    "https://github.com/example-company/other/issues/1",
+                    "--repo=example-company/other",
+                ):
+                    command = [group, action, "-b", body]
+                    with self.subTest(command=command):
+                        result = self.resolve(command)
+                        self.assertEqual(result["account"], "personal-user")
+                        self.assertIsNone(result["repository"])
+
+    def test_short_body_preserves_checkout_and_explicit_targets(self):
+        self.remote = "https://github.com/example-company/client.git"
+        body = "https://github.com/personal-user/other/issues/1"
+        for command in (
+            ["pr", "create", "-b", body],
+            ["issue", "create", "-b", body, "-R", "example-company/client"],
+            ["pr", "comment", "-b", body, "https://github.com/example-company/client/pull/2"],
+        ):
+            with self.subTest(command=command):
+                result = self.resolve(command)
+                self.assertEqual(result["account"], "work-user")
+                self.assertEqual(result["repository"], "example-company/client")
+
+    def test_create_and_edit_short_option_values_are_not_targets(self):
+        payload = "https://github.com/example-company/other/issues/1"
+        for group in ("pr", "issue"):
+            for action in ("create", "new", "edit"):
+                flags = ["-m"]
+                if action == "edit":
+                    flags += [
+                        "--add-assignee",
+                        "--remove-assignee",
+                        "--add-label",
+                        "--remove-label",
+                        "--add-project",
+                        "--remove-project",
+                    ]
+                    if group == "pr":
+                        flags += ["-B", "--add-reviewer", "--remove-reviewer"]
+                else:
+                    flags += ["-a", "-l", "-p", "-T", "--milestone", "--project", "--recover"]
+                    if group == "pr":
+                        flags += ["-B", "-r"]
+                for flag in flags:
+                    with self.subTest(group=group, action=action, flag=flag):
+                        result = self.resolve([group, action, flag, payload])
+                        self.assertEqual(result["account"], "personal-user")
+                        self.assertIsNone(result["repository"])
+
+    def test_boolean_short_options_preserve_positional_urls(self):
+        url = "https://github.com/example-company/client/pull/2"
+        for command in (
+            ["pr", "merge", "-m", url],
+            ["pr", "merge", "-r", url],
+            ["pr", "review", "-a", url],
+        ):
+            with self.subTest(command=command):
+                result = self.resolve(command)
+                self.assertEqual(result["account"], "work-user")
+                self.assertEqual(result["repository"], "example-company/client")
+
     def test_mutating_repo_commands_use_the_explicit_owner(self):
         for action in ("create", "delete", "archive", "edit", "sync"):
             result = self.resolve(["repo", action, "example-company/app"])

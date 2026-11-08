@@ -96,6 +96,12 @@ class CliTests(unittest.TestCase):
         self.assertNotIn("test-token-for-", result.stdout)
         self.assertEqual(self.config_path.read_bytes(), before)
 
+    def test_short_body_is_forwarded_unchanged(self):
+        args = ["pr", "create", "-b", "Fixes https://github.com/example-company/app/issues/1"]
+        result = self.run_cli(*args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), args)
+
     def test_forwarding_preserves_exit_status_and_stderr(self):
         result = self.run_cli("fail")
         self.assertEqual(result.returncode, 37)

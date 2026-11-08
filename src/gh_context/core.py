@@ -78,6 +78,7 @@ def targets(args):
         "--cache",
         "--json",
         "--body",
+        "-b",
         "--body-file",
         "--title",
         "--head",
@@ -85,10 +86,32 @@ def targets(args):
         "--label",
         "--reviewer",
         "--assignee",
+        "--milestone",
+        "--project",
+        "--recover",
+        "--add-assignee",
+        "--remove-assignee",
+        "--add-label",
+        "--remove-label",
+        "--add-project",
+        "--remove-project",
+        "--add-reviewer",
+        "--remove-reviewer",
         "--limit",
         "-L",
         "--search",
         "-S",
+    }
+    # Short flags are command-specific: -m is a milestone on create/edit, but
+    # a boolean merge strategy on `pr merge`; -a is boolean on `pr review`.
+    create_values = {"-a", "-l", "-m", "-p", "-T"}
+    short_values = {
+        ("pr", "create"): create_values | {"-B", "-r"},
+        ("pr", "new"): create_values | {"-B", "-r"},
+        ("pr", "edit"): {"-B", "-m"},
+        ("issue", "create"): create_values,
+        ("issue", "new"): create_values,
+        ("issue", "edit"): {"-m"},
     }
     index = 0
     while index < len(args):
@@ -108,7 +131,7 @@ def targets(args):
             host = item.split("=", 1)[1]
         elif item.startswith("-R") and len(item) > 2:
             repo = item[2:].lstrip("=")
-        elif item in with_values:
+        elif item in with_values or item in short_values.get(tuple(positional[:2]), ()):
             index += 1
         elif not item.startswith("-"):
             positional.append(item)
