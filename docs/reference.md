@@ -53,7 +53,29 @@ continues to work as usual.
 
 For Git processes started by `gh`, such as clones and PR checkouts, an HTTPS
 credential helper is supplied only in the child environment. Ordinary `git`
-commands, commit identity, signing, and SSH keys are unchanged.
+commands, commit identity, signing, and SSH keys are unchanged unless you opt in
+to the Git credential helper below.
+
+## Git credential helper
+
+`gh-context git-credential get` answers Git's HTTPS credential requests with the
+account that the same rules select for `gh`. A repository owner rule therefore
+applies to `git push` too: a fork under your personal account uses the personal
+account, even from a checkout inside a work directory. `store` and `erase` are
+accepted and ignored, because tokens stay in GitHub CLI's credential store.
+
+Git sends the repository path only with `credential.useHttpPath`. Without it, the
+owner rule cannot apply and the checkout, Git config, and directory rules decide.
+Configure it per host, globally or only in the repositories that need it:
+
+```sh
+git config credential.https://github.com.helper ''
+git config --add credential.https://github.com.helper '!gh-context git-credential'
+git config credential.https://github.com.useHttpPath true
+```
+
+The empty value clears helpers inherited from broader Git configuration. Explicit
+token environment variables keep their precedence. Non-HTTPS requests are declined.
 
 To remove the wrapper and package:
 

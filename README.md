@@ -57,6 +57,9 @@ gh context --check                         # Verify identity and repository acce
 GH_CONTEXT=work gh pr list                  # Select a profile explicitly
 ```
 
+To route plain `git` HTTPS pushes and fetches the same way, use
+`gh-context git-credential` as a Git credential helper; see the reference.
+
 Selection uses your repository, Git configuration, directory rules, and host defaults.
 Each command is independent, so concurrent sessions can use different accounts.
 `gh auth status` still shows native gh's global account; use `gh context` for routing.

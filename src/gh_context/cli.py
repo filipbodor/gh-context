@@ -9,7 +9,7 @@ from pathlib import Path
 
 from gh_context import __version__
 from gh_context.config import ContextError, config_path, find_gh, init_config, load, unwrap, wrap
-from gh_context.core import authenticated_env, resolve
+from gh_context.core import authenticated_env, credential_request, git_credential, resolve
 
 HELP = """gh-context: select GitHub CLI credentials for each command.
 
@@ -18,6 +18,7 @@ HELP = """gh-context: select GitHub CLI credentials for each command.
   gh-context status --repo HOST/OWNER/REPO
   gh-context wrap [--bin-dir PATH]  Install a transparent gh wrapper
   gh-context unwrap [--bin-dir PATH]
+  gh-context git-credential get     Git HTTPS credential helper using the same routing
   gh-context pr list --repo OWNER/REPO
   GH_CONTEXT=work gh-context api graphql ...
 
@@ -104,6 +105,24 @@ def main(args=None):
                 print(
                     f"Removed {unwrap(options.bin_dir.expanduser().resolve())}; configuration and credentials preserved"
                 )
+            return 0
+        if not wrapped and args[0] == "git-credential":
+            # Git calls helpers with get, store, or erase; tokens stay in gh's store.
+            if len(args) != 2 or args[1] not in ("get", "store", "erase"):
+                raise ContextError("usage: gh-context git-credential get|store|erase")
+            request = sys.stdin.read()
+            if args[1] != "get":
+                return 0
+            config = load(path)
+            sys.stdout.write(
+                git_credential(
+                    credential_request(request),
+                    Path.cwd().resolve(),
+                    os.environ,
+                    config,
+                    find_gh(config),
+                )
+            )
             return 0
         # Native account-management/help commands work even before configuration exists.
         if args and args[0] in PASSTHROUGH:

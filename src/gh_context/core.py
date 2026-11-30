@@ -251,6 +251,43 @@ def resolve(args, cwd, env, config):
     }
 
 
+def credential_request(text):
+    """Parse Git credential helper input up to the first blank line."""
+    fields = {}
+    for line in text.splitlines():
+        if not line:
+            break
+        key, separator, value = line.partition("=")
+        if separator:
+            fields[key] = value
+    return fields
+
+
+def git_credential(fields, cwd, env, config, real_gh):
+    """Return Git credential helper output for an HTTPS request, or "" to decline it."""
+    if fields.get("protocol") != "https" or not fields.get("host"):
+        return ""
+    host = fields["host"].lower()
+    # Git sends the repository path only with credential.useHttpPath; without it, the
+    # owner rule cannot apply and the checkout, Git config, and directory rules decide.
+    parts = fields.get("path", "").strip("/").split("/")
+    if len(parts) >= 2 and all(parts[:2]):
+        target = ["--repo", f"{host}/{parts[0]}/{parts[1]}"]
+    else:
+        target = ["--hostname", host]
+    context = resolve(target, cwd, env, config)
+    child = authenticated_env(context, env, real_gh)
+    key = (
+        context["token_source"]
+        if context["token_source"] in TOKEN_KEYS
+        else "GH_TOKEN"
+        if host == "github.com" or host.endswith(".ghe.com")
+        else "GH_ENTERPRISE_TOKEN"
+    )
+    username = context["account"] or "x-access-token"
+    return f"username={username}\npassword={child[key]}\n"
+
+
 def authenticated_env(context, env, real_gh):
     child = env.copy()
     child["GH_HOST"] = context["host"]

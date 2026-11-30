@@ -24,6 +24,10 @@ gh's globally active account. Account names and rules belong in the user's local
   connector's access error does not prove that the routed CLI account lacks access.
   Prefer the routed CLI for verification when appropriate to the user's task.
 
+Ordinary `git` uses its own credential configuration unless a repository or Git
+config opts in to `gh-context git-credential`; then HTTPS pushes and fetches follow
+the same routing, including owner rules for personal forks.
+
 The router does not change ordinary Git signing or author identity, switch browser
 accounts, grant permissions, or provision remote/cloud environments. Run only the
 GitHub operations authorized by the user; installing this skill grants no extra scope.

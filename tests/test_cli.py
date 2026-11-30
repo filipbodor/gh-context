@@ -169,6 +169,56 @@ class CliTests(unittest.TestCase):
         )
         self.assertEqual(json.loads(result.stdout)["account"], "work-user")
 
+    def git_credential(self, request, operation="get"):
+        return self.run_cli("git-credential", operation, input=request)
+
+    def test_git_credential_routes_by_request_path(self):
+        cases = [
+            ("path=example-company/app.git\n", "work-user"),
+            ("path=personal-owner/tool.git\n", "personal-user"),
+            ("", "personal-user"),
+        ]
+        for path, account in cases:
+            with self.subTest(path=path):
+                result = self.git_credential(f"protocol=https\nhost=github.com\n{path}\n")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    result.stdout,
+                    f"username={account}\npassword=test-token-for-{account}\n",
+                )
+
+    def test_git_credential_owner_rule_beats_directory_rule(self):
+        config = json.loads(self.config_path.read_text())
+        config["directories"] = {str(self.root): "work"}
+        config["owners"]["github.com/personal-user"] = "personal"
+        self.config_path.write_text(json.dumps(config))
+        result = self.git_credential("protocol=https\nhost=github.com\npath=personal-user/fork\n")
+        self.assertEqual(
+            result.stdout, "username=personal-user\npassword=test-token-for-personal-user\n"
+        )
+        result = self.git_credential("protocol=https\nhost=github.com\npath=other/repo\n")
+        self.assertEqual(result.stdout, "username=work-user\npassword=test-token-for-work-user\n")
+
+    def test_git_credential_declines_other_requests(self):
+        for request, operation in [
+            ("protocol=ssh\nhost=github.com\n", "get"),
+            ("protocol=https\nhost=github.com\nusername=a\npassword=b\n", "store"),
+            ("protocol=https\nhost=github.com\n", "erase"),
+        ]:
+            with self.subTest(request=request, operation=operation):
+                result = self.git_credential(request, operation)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, "")
+        result = self.git_credential("protocol=https\nhost=github.com\n", "list")
+        self.assertEqual(result.returncode, 1)
+
+    def test_git_credential_keeps_explicit_token_precedence(self):
+        self.env["GH_TOKEN"] = "test-token-for-explicit-user"
+        result = self.git_credential("protocol=https\nhost=github.com\npath=example-company/app\n")
+        self.assertEqual(
+            result.stdout, "username=work-user\npassword=test-token-for-explicit-user\n"
+        )
+
     def test_missing_config_is_actionable_and_native_auth_still_works(self):
         self.config_path.unlink()
         result = self.run_cli("status")
